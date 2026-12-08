@@ -1,1 +1,114 @@
-import {NavLink,useNavigate} from 'react-router-dom';import {LayoutDashboard,FileText,ChartNoAxesCombined,MessageCircle,ShieldCheck,UserRound,LogOut} from 'lucide-react';import {useAuth} from '../../context/AuthContext';const links=[['/dashboard','Overview',LayoutDashboard],['/documents','My Documents',FileText],['/insights','Financial Insights',ChartNoAxesCombined],['/assistant','AI Assistant',MessageCircle],['/passport','Financial Passport',ShieldCheck],['/profile','Profile & Settings',UserRound]];export default function Shell({title,children}){const {user,logout}=useAuth();const n=useNavigate();return <div className="shell"><aside><div className="brand"><b>Paytm</b> Pramaan<small>Financial intelligence</small></div><nav>{links.map(([to,label,I])=><NavLink key={to} to={to}><I size={18}/>{label}</NavLink>)}</nav><button className="logout" onClick={()=>{logout();n('/')}}><LogOut size={18}/> Logout</button></aside><main><header><div><span className="eyebrow">PRAMAAN</span><h1>{title}</h1></div><div className="avatar">{user?.fullName?.[0]}</div></header>{children}</main></div>}
+import { NavLink, useNavigate } from "react-router-dom";
+import {
+  ChartNoAxesCombined,
+  FileText,
+  LayoutDashboard,
+  LogOut,
+  MessageCircle,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
+import Brand from "../common/Brand";
+
+const navigationItems = [
+  { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { to: "/documents", label: "My Documents", icon: FileText },
+  { to: "/insights", label: "Financial Insights", icon: ChartNoAxesCombined },
+  { to: "/assistant", label: "AI Assistant", icon: MessageCircle },
+  { to: "/passport", label: "Financial Passport", icon: ShieldCheck },
+  { to: "/profile", label: "Profile & Settings", icon: UserRound },
+];
+
+const getInitials = (fullName) => {
+  if (!fullName) {
+    return "U";
+  }
+
+  const parts = fullName.trim().split(/\s+/);
+  const initials = parts.slice(0, 2).map((part) => part[0]?.toUpperCase());
+
+  return initials.join("") || "U";
+};
+
+export default function Shell({ title, subtitle, children }) {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate("/");
+  };
+
+  return (
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="sidebar__brand">
+          <Brand showTagline />
+        </div>
+
+        <nav className="sidebar__nav" aria-label="Primary navigation">
+          {navigationItems.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                isActive ? "sidebar__link active" : "sidebar__link"
+              }
+            >
+              <Icon size={18} strokeWidth={1.9} />
+              <span>{label}</span>
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="sidebar__footer">
+          <div className="sidebar__account">
+            <div className="avatar avatar--sm" aria-hidden="true">
+              {getInitials(user?.fullName)}
+            </div>
+            <div className="sidebar__account-meta">
+              <strong className="sidebar__account-name">
+                {user?.fullName || "Worker account"}
+              </strong>
+              <span className="sidebar__account-platform">
+                {user?.primaryPlatform || "Gig partner"}
+              </span>
+            </div>
+          </div>
+
+          <button type="button" className="logout" onClick={handleLogout}>
+            <LogOut size={17} strokeWidth={1.9} />
+            <span>Sign out</span>
+          </button>
+        </div>
+      </aside>
+
+      <div className="app-viewport">
+        <header className="app-header">
+          <div className="app-header__inner">
+            <div>
+              <span className="eyebrow">PRAMAAN WORKSPACE</span>
+              <h1>{title}</h1>
+              {subtitle && <p className="app-header__subtitle">{subtitle}</p>}
+            </div>
+
+            <div className="header-user" aria-label={user?.fullName}>
+              <div className="header-user__details">
+                <span className="header-user__name">{user?.fullName}</span>
+                <span className="header-user__role">
+                  {user?.primaryPlatform || "Gig worker"}
+                </span>
+              </div>
+              <div className="avatar">{getInitials(user?.fullName)}</div>
+            </div>
+          </div>
+        </header>
+
+        <main className="app-main">
+          <div className="app-content">{children}</div>
+        </main>
+      </div>
+    </div>
+  );
+}

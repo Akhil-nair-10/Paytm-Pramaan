@@ -1,1 +1,55 @@
-import {Navigate,Route,Routes} from 'react-router-dom';import {useAuth} from './context/AuthContext';import Landing from './pages/LandingPage';import Login from './pages/LoginPage';import Register from './pages/RegisterPage';import Dashboard from './pages/DashboardPage';import Documents from './pages/DocumentsPage';import Insights from './pages/FinancialInsightsPage';import Assistant from './pages/AssistantPage';import Passport from './pages/PassportPage';import Profile from './pages/ProfilePage';import NotFound from './pages/NotFoundPage';function Private({children}){return useAuth().user?children:<Navigate to="/login" replace/>}export default function App(){return <Routes><Route path="/" element={<Landing/>}/><Route path="/login" element={<Login/>}/><Route path="/register" element={<Register/>}/>{[['/dashboard',Dashboard],['/documents',Documents],['/insights',Insights],['/assistant',Assistant],['/passport',Passport],['/profile',Profile]].map(([p,C])=><Route path={p} element={<Private><C/></Private>}/>) }<Route path="*" element={<NotFound/>}/></Routes>}
+import { Navigate, Route, Routes } from "react-router-dom";
+import { useAuth } from "./context/AuthContext";
+import LandingPage from "./pages/LandingPage";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+import DashboardPage from "./pages/DashboardPage";
+import DocumentsPage from "./pages/DocumentsPage";
+import FinancialInsightsPage from "./pages/FinancialInsightsPage";
+import AssistantPage from "./pages/AssistantPage";
+import PassportPage from "./pages/PassportPage";
+import ProfilePage from "./pages/ProfilePage";
+import NotFoundPage from "./pages/NotFoundPage";
+
+const protectedRoutes = [
+  { path: "/dashboard", Component: DashboardPage },
+  { path: "/documents", Component: DocumentsPage },
+  { path: "/insights", Component: FinancialInsightsPage },
+  { path: "/assistant", Component: AssistantPage },
+  { path: "/passport", Component: PassportPage },
+  { path: "/profile", Component: ProfilePage },
+];
+
+function PrivateRoute({ children }) {
+  const { user } = useAuth();
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return children;
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+
+      {protectedRoutes.map(({ path, Component }) => (
+        <Route
+          key={path}
+          path={path}
+          element={
+            <PrivateRoute>
+              <Component />
+            </PrivateRoute>
+          }
+        />
+      ))}
+
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}

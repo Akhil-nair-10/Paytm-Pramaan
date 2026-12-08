@@ -1,2 +1,69 @@
-import FinancialRecord from '../models/FinancialRecord.js';
-export async function reconcile(userId){const records=await FinancialRecord.find({userId});const payouts=records.filter(r=>r.recordType==='platform_earning');const credits=records.filter(r=>r.recordType==='bank_credit');const used=new Set();for(const p of payouts){const candidate=credits.find(c=>!used.has(String(c._id))&&Math.abs((c.netAmount||0)-(p.netAmount||0))<=2&&Math.abs(new Date(c.transactionDate)-new Date(p.transactionDate))<=3*864e5);p.reconciliationStatus=candidate?'matched':'unmatched';if(candidate){candidate.reconciliationStatus='matched';candidate.verificationStatus='reconciled';p.verificationStatus='reconciled';used.add(String(candidate._id));await candidate.save();}await p.save();}return {matched:payouts.filter(x=>x.reconciliationStatus==='matched').length,unmatched:payouts.filter(x=>x.reconciliationStatus==='unmatched').length,possible:0,needsReview:0};}
+import FinancialRecord from "../models/FinancialRecord.js";
+
+const AMOUNT_TOLERANCE_INR = 2;
+const DATE_TOLERANCE_MS = 3 * 24 * 60 * 60 * 1000;
+
+const isMatchingCredit = (payout, credit, usedCreditIds) => {
+  if (usedCreditIds.has(String(credit._id))) {
+    return false;
+  }
+
+  const amountDifference = Math.abs(
+    (credit.netAmount || 0) - (payout.netAmount || 0),
+  );
+  const timeDifference = Math.abs(
+    new Date(credit.transactionDate) - new Date(payout.transactionDate),
+  );
+
+  return (
+    amountDifference <= AMOUNT_TOLERANCE_INR &&
+    timeDifference <= DATE_TOLERANCE_MS
+  );
+};
+
+export async function reconcile(userId) {
+  const records = await FinancialRecord.find({ userId });
+  const payoutRecords = records.filter(
+    (record) => record.recordType === "platform_earning",
+  );
+  const bankCredits = records.filter(
+    (record) => record.recordType === "bank_credit",
+  );
+
+  const matchedCreditIds = new Set();
+
+  for (const payout of payoutRecords) {
+    const matchedCredit = bankCredits.find((credit) =>
+      isMatchingCredit(payout, credit, matchedCreditIds),
+    );
+
+    if (matchedCredit) {
+      payout.reconciliationStatus = "matched";
+      payout.verificationStatus = "reconciled";
+
+      matchedCredit.reconciliationStatus = "matched";
+      matchedCredit.verificationStatus = "reconciled";
+
+      matchedCreditIds.add(String(matchedCredit._id));
+      await matchedCredit.save();
+    } else {
+      payout.reconciliationStatus = "unmatched";
+    }
+
+    await payout.save();
+  }
+
+  const matchedCount = payoutRecords.filter(
+    (record) => record.reconciliationStatus === "matched",
+  ).length;
+  const unmatchedCount = payoutRecords.filter(
+    (record) => record.reconciliationStatus === "unmatched",
+  ).length;
+
+  return {
+    matched: matchedCount,
+    unmatched: unmatchedCount,
+    possible: 0,
+    needsReview: 0,
+  };
+}

@@ -1,1 +1,23 @@
-import {Router} from 'express';import {protect} from '../middleware/authMiddleware.js';import * as c from '../controllers/financialController.js';const r=Router();r.use(protect);r.get('/overview',c.overview);r.get('/records',c.records);r.get('/monthly',c.monthly);r.get('/platforms',c.platforms);r.get('/reconciliation',c.reconciliation);r.get('/completeness',c.completeness);export default r;
+import { Router } from "express";
+import { protect } from "../middleware/authMiddleware.js";
+import {
+  overview,
+  records,
+  monthly,
+  platforms,
+  reconciliation,
+  completeness,
+} from "../controllers/financialController.js";
+
+const router = Router();
+
+router.use(protect);
+
+router.get("/overview", overview);
+router.get("/records", records);
+router.get("/monthly", monthly);
+router.get("/platforms", platforms);
+router.get("/reconciliation", reconciliation);
+router.get("/completeness", completeness);
+
+export default router;

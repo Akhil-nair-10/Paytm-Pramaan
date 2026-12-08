@@ -1,1 +1,13 @@
-import {Router} from 'express';import {protect} from '../middleware/authMiddleware.js';import * as c from '../controllers/passportController.js';const r=Router();r.use(protect);r.get('/preview',c.preview);r.get('/download',c.download);r.post('/share',c.share);export default r;
+import { Router } from "express";
+import { protect } from "../middleware/authMiddleware.js";
+import { preview, download, share } from "../controllers/passportController.js";
+
+const router = Router();
+
+router.use(protect);
+
+router.get("/preview", preview);
+router.get("/download", download);
+router.post("/share", share);
+
+export default router;

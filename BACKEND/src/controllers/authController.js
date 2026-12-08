@@ -1,4 +1,69 @@
-import bcrypt from 'bcryptjs'; import jwt from 'jsonwebtoken'; import User from '../models/User.js'; import asyncHandler from '../utils/asyncHandler.js'; import {ok} from '../utils/ApiResponse.js'; import ApiError from '../utils/ApiError.js'; import {registerSchema,loginSchema} from '../utils/validators.js';
-const token=id=>jwt.sign({id},process.env.JWT_SECRET,{expiresIn:process.env.JWT_EXPIRES_IN||'7d'}); const safe=u=>({id:u._id,fullName:u.fullName,email:u.email,phone:u.phone,city:u.city,occupation:u.occupation,primaryPlatform:u.primaryPlatform,platforms:u.platforms});
-export const register=asyncHandler(async(req,res)=>{const body=registerSchema.parse(req.body);if(await User.findOne({email:body.email}))throw new ApiError(409,'Email is already registered');const user=await User.create({...body,password:await bcrypt.hash(body.password,12),platforms:[body.primaryPlatform]});ok(res,{user:safe(user),token:token(user._id)},'Account created',201)});
-export const login=asyncHandler(async(req,res)=>{const {email,password}=loginSchema.parse(req.body);const user=await User.findOne({email}).select('+password');if(!user||!await bcrypt.compare(password,user.password))throw new ApiError(401,'Invalid email or password');ok(res,{user:safe(user),token:token(user._id)},'Signed in')}); export const me=asyncHandler(async(req,res)=>ok(res,{user:safe(req.user)}));
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import User from "../models/User.js";
+import asyncHandler from "../utils/asyncHandler.js";
+import { ok } from "../utils/ApiResponse.js";
+import ApiError from "../utils/ApiError.js";
+import { registerSchema, loginSchema } from "../utils/validators.js";
+
+const createAuthToken = (userId) => {
+  return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
+    expiresIn: process.env.JWT_EXPIRES_IN || "7d",
+  });
+};
+
+const formatSafeUser = (user) => {
+  return {
+    id: user._id,
+    fullName: user.fullName,
+    email: user.email,
+    phone: user.phone,
+    city: user.city,
+    occupation: user.occupation,
+    primaryPlatform: user.primaryPlatform,
+    platforms: user.platforms,
+  };
+};
+
+export const register = asyncHandler(async (req, res) => {
+  const payload = registerSchema.parse(req.body);
+  const existingUser = await User.findOne({ email: payload.email });
+
+  if (existingUser) {
+    throw new ApiError(409, "Email is already registered");
+  }
+
+  const hashedPassword = await bcrypt.hash(payload.password, 12);
+  const user = await User.create({
+    ...payload,
+    password: hashedPassword,
+    platforms: [payload.primaryPlatform],
+  });
+
+  const token = createAuthToken(user._id);
+
+  return ok(res, { user: formatSafeUser(user), token }, "Account created", 201);
+});
+
+export const login = asyncHandler(async (req, res) => {
+  const { email, password } = loginSchema.parse(req.body);
+  const user = await User.findOne({ email }).select("+password");
+
+  if (!user) {
+    throw new ApiError(401, "Invalid email or password");
+  }
+
+  const isPasswordValid = await bcrypt.compare(password, user.password);
+
+  if (!isPasswordValid) {
+    throw new ApiError(401, "Invalid email or password");
+  }
+
+  const token = createAuthToken(user._id);
+
+  return ok(res, { user: formatSafeUser(user), token }, "Signed in");
+});
+
+export const me = asyncHandler(async (req, res) => {
+  return ok(res, { user: formatSafeUser(req.user) });
+});

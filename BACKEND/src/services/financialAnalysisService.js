@@ -1,2 +1,101 @@
-import FinancialRecord from '../models/FinancialRecord.js'; import FinancialProfile from '../models/FinancialProfile.js'; import { monthKey,money } from '../utils/financialHelpers.js';
-export async function calculateOverview(userId){ const records=await FinancialRecord.find({userId}).lean(); const earnings=records.filter(r=>['platform_earning','incentive','adjustment'].includes(r.recordType)); const expenses=records.filter(r=>r.recordType==='expense'); const totalGross=money(earnings.reduce((s,r)=>s+(r.grossAmount||0),0)); const incentives=money(earnings.reduce((s,r)=>s+(r.incentiveAmount||0),0)); const deductions=money(earnings.reduce((s,r)=>s+(r.deductionAmount||0),0)); const netPayouts=money(earnings.reduce((s,r)=>s+(r.netAmount||0),0)); const recordedExpenses=money(expenses.reduce((s,r)=>s+(r.netAmount||r.grossAmount||0),0)); const monthly={}; const platforms={}; for(const r of earnings){if(!r.transactionDate)continue;const m=monthKey(r.transactionDate);monthly[m]=(monthly[m]||0)+(r.netAmount||r.grossAmount||0); const p=r.platform||'Other';platforms[p]=(platforms[p]||0)+(r.netAmount||r.grossAmount||0);} const monthlyData=Object.entries(monthly).sort().map(([month,net])=>({month,net:money(net)})); const values=monthlyData.map(x=>x.net); const averageMonthly=values.length?money(values.reduce((a,b)=>a+b,0)/values.length):0; const variability=values.length>1?money(Math.sqrt(values.reduce((s,v)=>s+(v-averageMonthly)**2,0)/values.length)):null; const profile={totalGross,incentives,deductions,netPayouts,recordedExpenses,averageMonthly,variability,monthly:monthlyData,platforms:Object.entries(platforms).map(([platform,amount])=>({platform,amount:money(amount)})),recordCount:records.length,activeMonths:values.length}; await FinancialProfile.findOneAndUpdate({userId},{summary:profile,lastCalculated:new Date()},{upsert:true}); return profile; }
+import FinancialRecord from "../models/FinancialRecord.js";
+import FinancialProfile from "../models/FinancialProfile.js";
+import { monthKey, money } from "../utils/financialHelpers.js";
+
+const EARNING_RECORD_TYPES = ["platform_earning", "incentive", "adjustment"];
+
+const sumByField = (records, getAmount) => {
+  const total = records.reduce((sum, record) => sum + (getAmount(record) || 0), 0);
+  return money(total);
+};
+
+const calculateStandardDeviation = (values, mean) => {
+  if (values.length <= 1) {
+    return null;
+  }
+
+  const squaredVarianceSum = values.reduce(
+    (sum, value) => sum + (value - mean) ** 2,
+    0,
+  );
+
+  return money(Math.sqrt(squaredVarianceSum / values.length));
+};
+
+export async function calculateOverview(userId) {
+  const records = await FinancialRecord.find({ userId }).lean();
+  const earnings = records.filter((record) =>
+    EARNING_RECORD_TYPES.includes(record.recordType),
+  );
+  const expenses = records.filter((record) => record.recordType === "expense");
+
+  const totalGross = sumByField(earnings, (record) => record.grossAmount);
+  const incentives = sumByField(earnings, (record) => record.incentiveAmount);
+  const deductions = sumByField(earnings, (record) => record.deductionAmount);
+  const netPayouts = sumByField(earnings, (record) => record.netAmount);
+  const recordedExpenses = sumByField(
+    expenses,
+    (record) => record.netAmount || record.grossAmount,
+  );
+
+  const monthlyTotals = {};
+  const platformTotals = {};
+
+  for (const record of earnings) {
+    if (!record.transactionDate) {
+      continue;
+    }
+
+    const month = monthKey(record.transactionDate);
+    const platform = record.platform || "Other";
+    const amount = record.netAmount || record.grossAmount || 0;
+
+    monthlyTotals[month] = (monthlyTotals[month] || 0) + amount;
+    platformTotals[platform] = (platformTotals[platform] || 0) + amount;
+  }
+
+  const monthlyData = Object.entries(monthlyTotals)
+    .sort()
+    .map(([month, net]) => ({
+      month,
+      net: money(net),
+    }));
+
+  const monthlyValues = monthlyData.map((entry) => entry.net);
+  const averageMonthly = monthlyValues.length
+    ? money(
+        monthlyValues.reduce((sum, value) => sum + value, 0) /
+          monthlyValues.length,
+      )
+    : 0;
+  const variability = calculateStandardDeviation(monthlyValues, averageMonthly);
+
+  const platformData = Object.entries(platformTotals).map(
+    ([platform, amount]) => ({
+      platform,
+      amount: money(amount),
+    }),
+  );
+
+  const profile = {
+    totalGross,
+    incentives,
+    deductions,
+    netPayouts,
+    recordedExpenses,
+    averageMonthly,
+    variability,
+    monthly: monthlyData,
+    platforms: platformData,
+    recordCount: records.length,
+    activeMonths: monthlyValues.length,
+  };
+
+  await FinancialProfile.findOneAndUpdate(
+    { userId },
+    { summary: profile, lastCalculated: new Date() },
+    { upsert: true },
+  );
+
+  return profile;
+}
