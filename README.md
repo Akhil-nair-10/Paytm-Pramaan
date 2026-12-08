@@ -1,0 +1,49 @@
+# Paytm Pramaan
+
+Paytm Pramaan is a locally runnable financial-intelligence application for gig workers. It consolidates user-uploaded evidence, calculates deterministic financial summaries, reconciles payout evidence, offers a grounded AI assistant, and generates an informational Financial Passport PDF.
+
+## Features
+
+- JWT authentication and ownership-scoped data access
+- Secure local PDF/JPG/PNG document uploads with extraction status, retry and deletion
+- Gemini-backed structured document extraction (configured server-side only)
+- Deterministic monthly, platform, earnings and expense calculations
+- Bank-credit versus platform-payout reconciliation
+- Dashboard, insights, assistant and downloadable Financial Passport
+- Simulated consent-based lender sharing—never an actual approval or delivery claim
+
+## Architecture
+
+- `FRONTEND`: React + Vite UI, React Router, Axios, Recharts and Lucide.
+- `BACKEND`: Express API with MongoDB/Mongoose, JWT, Multer, Gemini and PDFKit.
+- Financial calculations are ordinary backend JavaScript; Gemini is only used for extraction and grounded language answers.
+
+## Setup
+
+1. Copy `BACKEND/.env.example` to `BACKEND/.env`, then set `MONGODB_URI`, `JWT_SECRET`, and (for AI features) `GEMINI_API_KEY` and `GEMINI_MODEL`.
+2. Copy `FRONTEND/.env.example` to `FRONTEND/.env` if the API is not at the default address.
+3. In separate terminals:
+
+```powershell
+cd BACKEND
+npm install
+npm run dev
+```
+
+```powershell
+cd FRONTEND
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`.
+
+## API
+
+Authentication: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`.
+
+Protected resources: `/api/users/profile`, `/api/documents`, `/api/financial`, `/api/assistant/chat`, `/api/passport/*`. Health check: `GET /api/health`.
+
+## Important limitations
+
+Document extraction and assistant chat require a configured Gemini key and model. MongoDB must be running or reachable. The development implementation stores uploads on the local backend disk, never serves them publicly, and leaves production storage, antivirus scanning and audit logging to deployment infrastructure. Pramaan is not a lending system and does not calculate credit scores or guarantee lending outcomes.

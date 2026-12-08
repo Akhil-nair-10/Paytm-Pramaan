@@ -1,0 +1,1 @@
+import {Router} from 'express';import {protect} from '../middleware/authMiddleware.js';import {chat} from '../controllers/assistantController.js';const r=Router();r.post('/chat',protect,chat);export default r;
