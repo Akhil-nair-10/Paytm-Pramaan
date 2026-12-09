@@ -15,6 +15,8 @@ import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
 
 const app = express();
 
+app.set("trust proxy", 1);
+
 const apiRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 250,
