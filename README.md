@@ -2,6 +2,11 @@
 
 Paytm Pramaan is a locally runnable financial-intelligence application for gig workers. It consolidates user-uploaded evidence, calculates deterministic financial summaries, reconciles payout evidence, offers a grounded AI assistant, and generates an informational Financial Passport PDF.
 
+## Screenshots 
+<img width="1918" height="1027" alt="Screenshot 2026-12-09 125147" src="https://github.com/user-attachments/assets/af2750f6-62fa-4546-b3fe-565526f562c1" />
+
+<img width="1917" height="1026" alt="Screenshot 2026-12-09 125249" src="https://github.com/user-attachments/assets/e77e85de-9dca-4634-b5b8-d7b4c0713a09" />
+
 ## Features
 
 - JWT authentication and ownership-scoped data access
