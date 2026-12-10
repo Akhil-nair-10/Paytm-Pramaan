@@ -2,12 +2,20 @@ import multer from "multer";
 import path from "path";
 import crypto from "crypto";
 import ApiError from "../utils/ApiError.js";
+import { ensureUploadDirExists } from "../services/storageService.js";
 
 const ALLOWED_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png"];
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 
 const storage = multer.diskStorage({
-  destination: "uploads/",
+  destination: (req, file, callback) => {
+    try {
+      const uploadDir = ensureUploadDirExists();
+      callback(null, uploadDir);
+    } catch (error) {
+      callback(error);
+    }
+  },
   filename: (req, file, callback) => {
     const extension = path.extname(file.originalname).toLowerCase();
     const uniqueName = `${crypto.randomUUID()}${extension}`;

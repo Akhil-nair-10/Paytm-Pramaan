@@ -1639,3 +1639,60 @@ a {
     flex-direction: column;
   }
 }
+
+/* ==========================================================================
+   Evidence Warnings, Reconciliation & Document Subnotes
+   ========================================================================== */
+
+.warning-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 13px 16px;
+  border-left: 3px solid var(--status-warning);
+  border-radius: var(--radius-sm);
+  background-color: var(--status-warning-bg);
+  color: #7c4a03;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.warning-banner svg {
+  flex-shrink: 0;
+  color: var(--status-warning);
+}
+
+.reconciliation-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.status.matched {
+  background-color: var(--status-success-bg);
+  color: var(--status-success);
+}
+
+.status.possible_match,
+.status.needs_review {
+  background-color: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.status.unmatched {
+  background-color: var(--bg-muted);
+  color: var(--text-secondary);
+}
+
+.doc-subnote {
+  margin-top: 3px;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.doc-subnote--error {
+  color: var(--status-error);
+}

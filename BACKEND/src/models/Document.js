@@ -29,6 +29,7 @@ const documentSchema = new mongoose.Schema(
       default: "pending",
     },
     extractedData: mongoose.Schema.Types.Mixed,
+    extractionSummary: mongoose.Schema.Types.Mixed,
     uploadDate: {
       type: Date,
       default: Date.now,

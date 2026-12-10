@@ -1,23 +1,17 @@
 import asyncHandler from "../utils/asyncHandler.js";
 import { ok } from "../utils/ApiResponse.js";
-
-const UPDATABLE_PROFILE_FIELDS = [
-  "fullName",
-  "phone",
-  "city",
-  "occupation",
-  "primaryPlatform",
-  "platforms",
-];
+import { updateProfileSchema } from "../utils/validators.js";
 
 export const profile = asyncHandler(async (req, res) => {
   return ok(res, { user: req.user });
 });
 
 export const updateProfile = asyncHandler(async (req, res) => {
-  for (const field of UPDATABLE_PROFILE_FIELDS) {
-    if (req.body[field] !== undefined) {
-      req.user[field] = req.body[field];
+  const validatedUpdates = updateProfileSchema.parse(req.body);
+
+  for (const [field, value] of Object.entries(validatedUpdates)) {
+    if (value !== undefined) {
+      req.user[field] = value;
     }
   }
 

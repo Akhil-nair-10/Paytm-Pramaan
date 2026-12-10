@@ -49,6 +49,6 @@ Authentication: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/aut
 
 Protected resources: `/api/users/profile`, `/api/documents`, `/api/financial`, `/api/assistant/chat`, `/api/passport/*`. Health check: `GET /api/health`.
 
-## Important limitations
+## Important limitations & deployment storage
 
-Document extraction and assistant chat require a configured Gemini key and model. MongoDB must be running or reachable. The development implementation stores uploads on the local backend disk, never serves them publicly, and leaves production storage, antivirus scanning and audit logging to deployment infrastructure. Pramaan is not a lending system and does not calculate credit scores or guarantee lending outcomes.
+Document extraction and assistant chat require a configured Gemini key and model. MongoDB must be running or reachable. Uploaded files are stored privately via `UPLOAD_DIR` (defaults to `./uploads` for local development) and are never served as public static files. For Render deployment, attach a persistent disk (for example mounted at `/var/data/uploads`) and set `UPLOAD_DIR=/var/data/uploads` in the backend service environment variables so uploaded files survive restarts and deployments. Pramaan is not a lending system and does not calculate credit scores or guarantee lending outcomes.

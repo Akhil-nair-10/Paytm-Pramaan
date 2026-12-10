@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  AlertTriangle,
   ArrowUpRight,
   CalendarRange,
   FilePlus2,
@@ -31,12 +32,20 @@ const getGreeting = () => {
 
 export default function DashboardPage() {
   const [overview, setOverview] = useState(null);
+  const [loadError, setLoadError] = useState(null);
   const { user } = useAuth();
 
   useEffect(() => {
-    api.get("/financial/overview").then((response) => {
-      setOverview(response.data.data.overview);
-    });
+    api
+      .get("/financial/overview")
+      .then((response) => {
+        setOverview(response.data.data.overview);
+      })
+      .catch((error) => {
+        setLoadError(
+          error.response?.data?.message || "Could not load financial overview",
+        );
+      });
   }, []);
 
   const firstName = user?.fullName?.split(" ")[0] || "Partner";
@@ -68,7 +77,11 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {!overview ? (
+      {loadError ? (
+        <div className="panel loading-panel">
+          <p className="muted-text">{loadError}</p>
+        </div>
+      ) : !overview ? (
         <div className="panel loading-panel">
           <p className="muted-text">Loading your financial profile…</p>
         </div>
@@ -88,6 +101,17 @@ export default function DashboardPage() {
         </section>
       ) : (
         <>
+          {overview.hasIncompleteEvidence && (
+            <div className="warning-banner">
+              <AlertTriangle size={18} />
+              <div>
+                <strong>Incomplete evidence notice:</strong>{" "}
+                {overview.excludedRecordCount} record(s) require review or had
+                missing fields and were excluded from totals.
+              </div>
+            </div>
+          )}
+
           <section className="stats" aria-label="Key financial metrics">
             <Stat
               label="Total earnings"
@@ -126,7 +150,8 @@ export default function DashboardPage() {
                   <p className="panel__subtitle">
                     Recorded amounts across {overview.activeMonths} active{" "}
                     {overview.activeMonths === 1 ? "month" : "months"} (
-                    {overview.recordCount} financial records)
+                    {overview.includedRecordCount ?? overview.recordCount}{" "}
+                    included financial records)
                   </p>
                 </div>
               </div>

@@ -1,4 +1,4 @@
-import fs from "fs/promises";
+import mongoose from "mongoose";
 import Document from "../models/Document.js";
 import FinancialRecord from "../models/FinancialRecord.js";
 import asyncHandler from "../utils/asyncHandler.js";
@@ -7,10 +7,23 @@ import ApiError from "../utils/ApiError.js";
 import { DOCUMENT_TYPES } from "../constants/documentTypes.js";
 import { processDocument } from "../services/documentExtractionService.js";
 import { calculateOverview } from "../services/financialAnalysisService.js";
+import { reconcile } from "../services/reconciliationService.js";
+import { deleteStoredFile } from "../services/storageService.js";
+
+const assertValidDocumentId = (documentId) => {
+  if (!mongoose.Types.ObjectId.isValid(documentId)) {
+    throw new ApiError(400, "Invalid document ID");
+  }
+};
 
 const runDocumentPipeline = (document, userId) => {
   processDocument(document)
-    .then(() => calculateOverview(userId))
+    .then(async (result) => {
+      if (result && !result.skipped) {
+        await reconcile(userId);
+        await calculateOverview(userId);
+      }
+    })
     .catch((error) => {
       console.error("Document pipeline failed:", error.message);
     });
@@ -37,7 +50,7 @@ export const uploadDocument = asyncHandler(async (req, res) => {
     fileSize: req.file.size,
   });
 
-  // Run AI extraction asynchronously so the upload response returns promptly.
+  // Run AI extraction, reconciliation, and overview recalculation asynchronously.
   runDocumentPipeline(document, req.user._id);
 
   return ok(
@@ -57,6 +70,8 @@ export const listDocuments = asyncHandler(async (req, res) => {
 });
 
 export const getDocument = asyncHandler(async (req, res) => {
+  assertValidDocumentId(req.params.id);
+
   const document = await Document.findOne({
     _id: req.params.id,
     userId: req.user._id,
@@ -70,6 +85,8 @@ export const getDocument = asyncHandler(async (req, res) => {
 });
 
 export const removeDocument = asyncHandler(async (req, res) => {
+  assertValidDocumentId(req.params.id);
+
   const document = await Document.findOne({
     _id: req.params.id,
     userId: req.user._id,
@@ -80,14 +97,18 @@ export const removeDocument = asyncHandler(async (req, res) => {
   }
 
   await FinancialRecord.deleteMany({ documentId: document._id });
-  await fs.unlink(`uploads/${document.storedFileName}`).catch(() => {});
+  await deleteStoredFile(document.storedFileName).catch(() => {});
   await document.deleteOne();
+
+  await reconcile(req.user._id);
   await calculateOverview(req.user._id);
 
   return ok(res, null, "Document deleted");
 });
 
 export const retry = asyncHandler(async (req, res) => {
+  assertValidDocumentId(req.params.id);
+
   const document = await Document.findOne({
     _id: req.params.id,
     userId: req.user._id,

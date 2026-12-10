@@ -26,20 +26,48 @@ const PLATFORM_OPTIONS = ["Rapido", "Swiggy", "Zomato", "Uber", "Other"];
 
 export default function DocumentsPage() {
   const [documents, setDocuments] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [selectedFile, setSelectedFile] = useState(null);
   const [documentType, setDocumentType] = useState("earnings_statement");
   const [platform, setPlatform] = useState("Rapido");
   const [isUploading, setIsUploading] = useState(false);
 
   const loadDocuments = () => {
-    api.get("/documents").then((response) => {
-      setDocuments(response.data.data.documents);
-    });
+    return api
+      .get("/documents")
+      .then((response) => {
+        setDocuments(response.data.data.documents);
+      })
+      .catch(() => {
+        toast.error("Could not load documents");
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
   };
 
   useEffect(() => {
     loadDocuments();
   }, []);
+
+  // Poll for updates while any document is still being processed.
+  useEffect(() => {
+    const hasPending = documents.some(
+      (doc) =>
+        doc.processingStatus === "uploaded" ||
+        doc.processingStatus === "processing",
+    );
+
+    if (!hasPending) {
+      return undefined;
+    }
+
+    const timer = setInterval(() => {
+      loadDocuments();
+    }, 3000);
+
+    return () => clearInterval(timer);
+  }, [documents]);
 
   const handleUpload = async (event) => {
     event.preventDefault();
@@ -75,7 +103,9 @@ export default function DocumentsPage() {
       toast.success("Processing restarted");
       loadDocuments();
     } catch (error) {
-      toast.error(error.response?.data?.message || "Could not restart processing");
+      toast.error(
+        error.response?.data?.message || "Could not restart processing",
+      );
     }
   };
 
@@ -110,7 +140,9 @@ export default function DocumentsPage() {
             <input
               type="file"
               accept=".pdf,.jpg,.jpeg,.png"
-              onChange={(event) => setSelectedFile(event.target.files[0] || null)}
+              onChange={(event) =>
+                setSelectedFile(event.target.files[0] || null)
+              }
             />
             <span className="upload-dropzone__icon">
               <UploadCloud size={20} />
@@ -181,7 +213,9 @@ export default function DocumentsPage() {
           <span className="count-pill">{documents.length} files</span>
         </div>
 
-        {documents.length > 0 ? (
+        {isLoading ? (
+          <p className="empty">Loading your documents…</p>
+        ) : documents.length > 0 ? (
           <div className="table-wrap">
             <table className="data-table">
               <thead>
@@ -202,9 +236,16 @@ export default function DocumentsPage() {
                         <span className="file-cell__icon">
                           <FileText size={16} />
                         </span>
-                        <span className="file-cell__name">
-                          {doc.originalFileName}
-                        </span>
+                        <div>
+                          <span className="file-cell__name">
+                            {doc.originalFileName}
+                          </span>
+                          {doc.processingError && (
+                            <div className="doc-subnote doc-subnote--error">
+                              {doc.processingError}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </td>
                     <td>{formatDocumentType(doc.documentType)}</td>

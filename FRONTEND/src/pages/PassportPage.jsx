@@ -1,22 +1,35 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Download, Share2, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Download, Share2, ShieldCheck } from "lucide-react";
 import api from "../services/api";
 import Shell from "../components/layout/Shell";
 import Stat from "../components/common/Stat";
 import Brand from "../components/common/Brand";
-import { inr } from "../utils/formatters";
+import { date, formatDocumentType, inr } from "../utils/formatters";
 
 export default function PassportPage() {
   const [overview, setOverview] = useState(null);
+  const [reconciliation, setReconciliation] = useState(null);
+  const [documents, setDocuments] = useState([]);
+  const [loadError, setLoadError] = useState(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
 
   useEffect(() => {
-    api.get("/passport/preview").then((response) => {
-      setOverview(response.data.data.overview);
-    });
+    api
+      .get("/passport/preview")
+      .then((response) => {
+        const data = response.data.data;
+        setOverview(data.overview);
+        setReconciliation(data.reconciliation || null);
+        setDocuments(data.documents || []);
+      })
+      .catch((error) => {
+        setLoadError(
+          error.response?.data?.message || "Could not load passport preview",
+        );
+      });
   }, []);
 
   const handleDownloadPdf = async () => {
@@ -70,7 +83,11 @@ export default function PassportPage() {
       title="Financial Passport"
       subtitle="Exportable informational summary compiled from your uploaded financial records"
     >
-      {!overview ? (
+      {loadError ? (
+        <div className="panel loading-panel">
+          <p className="muted-text">{loadError}</p>
+        </div>
+      ) : !overview ? (
         <div className="panel loading-panel">
           <p className="muted-text">Loading passport preview…</p>
         </div>
@@ -96,16 +113,37 @@ export default function PassportPage() {
               <h2 className="passport__title">
                 <Brand inline /> — Financial Passport
               </h2>
+              {overview.dateRange && (
+                <p className="panel__subtitle">
+                  Available history: {overview.dateRange.start} to{" "}
+                  {overview.dateRange.end} ({overview.activeMonths} active{" "}
+                  {overview.activeMonths === 1 ? "month" : "months"})
+                </p>
+              )}
             </div>
             <span className="count-pill">
-              {overview.recordCount} verified-source records
+              {overview.recordCount} records compiled from your uploads
             </span>
           </header>
+
+          {overview.hasIncompleteEvidence && (
+            <div className="warning-banner">
+              <AlertTriangle size={18} />
+              <div>
+                <strong>Based on incomplete evidence:</strong>{" "}
+                {overview.excludedRecordCount} record(s) were excluded from
+                totals ({overview.incompleteReasons?.join("; ")}).
+              </div>
+            </div>
+          )}
 
           <div className="stats stats--three passport__stats">
             <Stat label="Total gross earnings" value={overview.totalGross} accent="brand" />
             <Stat label="Total net payouts" value={overview.netPayouts} accent="navy" />
             <Stat label="Average monthly earnings" value={overview.averageMonthly} />
+            <Stat label="Incentives (in payouts)" value={overview.incentives} />
+            <Stat label="Deductions" value={overview.deductions} />
+            <Stat label="Recorded expenses" value={overview.recordedExpenses} />
           </div>
 
           <div className="passport__breakdowns">
@@ -162,7 +200,49 @@ export default function PassportPage() {
             )}
           </div>
 
-          <div className="passport__disclaimer">
+          {reconciliation && (
+            <div className="passport__table-card section-gap">
+              <h3>Payout reconciliation summary</h3>
+              <p className="panel__subtitle">
+                Matched with bank credits: {reconciliation.matched} · Possible
+                matches: {reconciliation.possible} · Needs review:{" "}
+                {reconciliation.needsReview} · Unmatched:{" "}
+                {reconciliation.unmatched}
+              </p>
+            </div>
+          )}
+
+          {documents.length > 0 && (
+            <div className="passport__table-card section-gap">
+              <h3>Uploaded evidence summary</h3>
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Document</th>
+                    <th>Type</th>
+                    <th>Uploaded</th>
+                    <th>Extraction status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {documents.map((doc) => (
+                    <tr key={doc._id}>
+                      <td>{doc.originalFileName}</td>
+                      <td>{formatDocumentType(doc.documentType)}</td>
+                      <td className="muted-text">{date(doc.uploadDate)}</td>
+                      <td>
+                        <span className={`status ${doc.processingStatus}`}>
+                          {doc.processingStatus.replace("_", " ")}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div className="passport__disclaimer section-gap">
             This passport summarizes records you provided. It is not a credit
             score, loan approval, income guarantee, or independent verification.
           </div>
