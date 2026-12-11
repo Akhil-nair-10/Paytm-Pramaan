@@ -150,52 +150,56 @@ export default function PassportPage() {
             {overview.monthly?.length > 0 && (
               <div className="passport__table-card">
                 <h3>Monthly breakdown</h3>
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Month</th>
-                      <th className="align-right">Net earnings</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {overview.monthly.map((entry) => (
-                      <tr key={entry.month}>
-                        <td>{entry.month}</td>
-                        <td className="align-right numeric">
-                          {inr(entry.net)}
-                        </td>
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Month</th>
+                        <th className="align-right">Net earnings</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {overview.monthly.map((entry) => (
+                        <tr key={entry.month}>
+                          <td>{entry.month}</td>
+                          <td className="align-right numeric">
+                            {inr(entry.net)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
 
             {overview.platforms?.length > 0 && (
               <div className="passport__table-card">
                 <h3>Platform breakdown</h3>
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Platform</th>
-                      <th className="align-right">Recorded amount</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {overview.platforms.map((entry) => (
-                      <tr key={entry.platform}>
-                        <td>
-                          <span className="platform-badge">
-                            {entry.platform}
-                          </span>
-                        </td>
-                        <td className="align-right numeric">
-                          {inr(entry.amount)}
-                        </td>
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Platform</th>
+                        <th className="align-right">Recorded amount</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {overview.platforms.map((entry) => (
+                        <tr key={entry.platform}>
+                          <td>
+                            <span className="platform-badge">
+                              {entry.platform}
+                            </span>
+                          </td>
+                          <td className="align-right numeric">
+                            {inr(entry.amount)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </div>
@@ -215,30 +219,34 @@ export default function PassportPage() {
           {documents.length > 0 && (
             <div className="passport__table-card section-gap">
               <h3>Uploaded evidence summary</h3>
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Document</th>
-                    <th>Type</th>
-                    <th>Uploaded</th>
-                    <th>Extraction status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {documents.map((doc) => (
-                    <tr key={doc._id}>
-                      <td>{doc.originalFileName}</td>
-                      <td>{formatDocumentType(doc.documentType)}</td>
-                      <td className="muted-text">{date(doc.uploadDate)}</td>
-                      <td>
-                        <span className={`status ${doc.processingStatus}`}>
-                          {doc.processingStatus.replace("_", " ")}
-                        </span>
-                      </td>
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Document</th>
+                      <th>Type</th>
+                      <th>Uploaded</th>
+                      <th>Extraction status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {documents.map((doc) => (
+                      <tr key={doc._id}>
+                        <td className="file-cell__name">
+                          {doc.originalFileName}
+                        </td>
+                        <td>{formatDocumentType(doc.documentType)}</td>
+                        <td className="muted-text">{date(doc.uploadDate)}</td>
+                        <td>
+                          <span className={`status ${doc.processingStatus}`}>
+                            {doc.processingStatus.replace("_", " ")}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 

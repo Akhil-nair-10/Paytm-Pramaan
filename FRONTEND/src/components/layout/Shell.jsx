@@ -1,12 +1,15 @@
+import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   ChartNoAxesCombined,
   FileText,
   LayoutDashboard,
   LogOut,
+  Menu,
   MessageCircle,
   ShieldCheck,
   UserRound,
+  X,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import Brand from "../common/Brand";
@@ -34,17 +37,35 @@ const getInitials = (fullName) => {
 export default function Shell({ title, subtitle, children }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   const handleLogout = () => {
+    setIsMobileNavOpen(false);
     logout();
     navigate("/");
   };
 
   return (
     <div className="shell">
-      <aside className="sidebar">
+      {isMobileNavOpen && (
+        <div
+          className="sidebar-backdrop"
+          aria-hidden="true"
+          onClick={() => setIsMobileNavOpen(false)}
+        />
+      )}
+
+      <aside className={`sidebar ${isMobileNavOpen ? "sidebar--open" : ""}`}>
         <div className="sidebar__brand">
           <Brand showTagline />
+          <button
+            type="button"
+            className="sidebar__close-btn"
+            aria-label="Close navigation menu"
+            onClick={() => setIsMobileNavOpen(false)}
+          >
+            <X size={20} />
+          </button>
         </div>
 
         <nav className="sidebar__nav" aria-label="Primary navigation">
@@ -52,6 +73,7 @@ export default function Shell({ title, subtitle, children }) {
             <NavLink
               key={to}
               to={to}
+              onClick={() => setIsMobileNavOpen(false)}
               className={({ isActive }) =>
                 isActive ? "sidebar__link active" : "sidebar__link"
               }
@@ -87,10 +109,21 @@ export default function Shell({ title, subtitle, children }) {
       <div className="app-viewport">
         <header className="app-header">
           <div className="app-header__inner">
-            <div>
-              <span className="eyebrow">PRAMAAN WORKSPACE</span>
-              <h1>{title}</h1>
-              {subtitle && <p className="app-header__subtitle">{subtitle}</p>}
+            <div className="app-header__title-group">
+              <button
+                type="button"
+                className="mobile-menu-btn"
+                aria-label="Open navigation menu"
+                aria-expanded={isMobileNavOpen}
+                onClick={() => setIsMobileNavOpen(true)}
+              >
+                <Menu size={20} />
+              </button>
+              <div className="app-header__heading">
+                <span className="eyebrow">PRAMAAN WORKSPACE</span>
+                <h1>{title}</h1>
+                {subtitle && <p className="app-header__subtitle">{subtitle}</p>}
+              </div>
             </div>
 
             <div className="header-user" aria-label={user?.fullName}>
