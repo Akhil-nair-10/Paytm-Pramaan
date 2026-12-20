@@ -4,7 +4,10 @@ import { ok } from "../utils/ApiResponse.js";
 import ApiError from "../utils/ApiError.js";
 import { calculateOverview } from "../services/financialAnalysisService.js";
 import { reconcile } from "../services/reconciliationService.js";
-import { buildPassport } from "../services/passportService.js";
+import {
+  buildPassport,
+  verifyPassportToken,
+} from "../services/passportService.js";
 
 export const preview = asyncHandler(async (req, res) => {
   const [overviewData, reconciliationData, documents] = await Promise.all([
@@ -31,6 +34,12 @@ export const download = asyncHandler(async (req, res) => {
   );
 
   await buildPassport(req.user, res);
+});
+
+export const verify = asyncHandler(async (req, res) => {
+  const token = req.params.token || req.query.token || "";
+  const result = await verifyPassportToken(token);
+  return ok(res, result);
 });
 
 export const share = asyncHandler(async (req, res) => {

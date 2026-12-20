@@ -1885,3 +1885,85 @@ a {
 .doc-subnote--error {
   color: var(--status-error);
 }
+
+
+/* ==========================================================================
+   Public Passport Verification
+   ========================================================================== */
+
+.verify-card {
+  max-width: 480px;
+}
+
+.verify-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin-bottom: 12px;
+}
+
+.verify-badge--valid {
+  background-color: var(--status-success-bg);
+  color: var(--status-success);
+}
+
+.verify-badge--expired {
+  background-color: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.verify-badge--invalid {
+  background-color: var(--status-error-bg);
+  color: var(--status-error);
+}
+
+.verify-details {
+  margin: 18px 0 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.verify-details__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.verify-details__row:last-child {
+  border-bottom: none;
+}
+
+.verify-details__row dt {
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.verify-details__row dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: right;
+  word-break: break-word;
+}
+
+.verify-note {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 18px;
+}
+
+.verify-actions {
+  display: flex;
+}

@@ -9,6 +9,7 @@ import FinancialInsightsPage from "./pages/FinancialInsightsPage";
 import AssistantPage from "./pages/AssistantPage";
 import PassportPage from "./pages/PassportPage";
 import ProfilePage from "./pages/ProfilePage";
+import VerifyPassportPage from "./pages/VerifyPassportPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 const protectedRoutes = [
@@ -36,6 +37,8 @@ export default function App() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/verify-passport" element={<VerifyPassportPage />} />
+      <Route path="/verify-passport/:token" element={<VerifyPassportPage />} />
 
       {protectedRoutes.map(({ path, Component }) => (
         <Route

@@ -9,6 +9,19 @@ const financialProfileSchema = new mongoose.Schema(
     },
     summary: mongoose.Schema.Types.Mixed,
     lastCalculated: Date,
+    passportVerification: {
+      passportId: {
+        type: String,
+        index: true,
+      },
+      token: {
+        type: String,
+        unique: true,
+        sparse: true,
+      },
+      issuedAt: Date,
+      expiresAt: Date,
+    },
   },
   { timestamps: true },
 );

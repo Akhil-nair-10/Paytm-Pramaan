@@ -1,10 +1,98 @@
 
+import crypto from "crypto";
 import PDFDocument from "pdfkit";
+import QRCode from "qrcode";
 import DocumentModel from "../models/Document.js";
+import FinancialProfile from "../models/FinancialProfile.js";
 import FinancialRecord from "../models/FinancialRecord.js";
 import ApiError from "../utils/ApiError.js";
 import { calculateOverview } from "./financialAnalysisService.js";
 import { inr } from "../utils/financialHelpers.js";
+
+const DEFAULT_PASSPORT_EXPIRY_DAYS = 30;
+
+export const getPassportExpiryDays = () => {
+  const configured = Number(process.env.PASSPORT_EXPIRY_DAYS);
+  return Number.isFinite(configured) && configured > 0
+    ? configured
+    : DEFAULT_PASSPORT_EXPIRY_DAYS;
+};
+
+export const getVerificationBaseUrl = () => {
+  const raw =
+    process.env.PASSPORT_VERIFICATION_BASE_URL ||
+    process.env.FRONTEND_URL ||
+    "http://localhost:5173";
+  return raw.replace(/\/+$/, "");
+};
+
+export const buildVerificationUrl = (token) =>
+  `${getVerificationBaseUrl()}/verify-passport/${encodeURIComponent(token)}`;
+
+export async function issuePassportVerification(userId, now = new Date()) {
+  const token = crypto.randomBytes(24).toString("hex");
+  const passportId = `PRM-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+  const issuedAt = new Date(now);
+  const expiresAt = new Date(
+    issuedAt.getTime() + getPassportExpiryDays() * 24 * 60 * 60 * 1000,
+  );
+
+  await FinancialProfile.findOneAndUpdate(
+    { userId },
+    {
+      $set: {
+        passportVerification: {
+          passportId,
+          token,
+          issuedAt,
+          expiresAt,
+        },
+      },
+    },
+    { upsert: true, new: true },
+  );
+
+  return {
+    passportId,
+    token,
+    issuedAt,
+    expiresAt,
+    verificationUrl: buildVerificationUrl(token),
+  };
+}
+
+export async function verifyPassportToken(rawToken, now = new Date()) {
+  const token = typeof rawToken === "string" ? rawToken.trim() : "";
+
+  if (!token || !/^[a-f0-9]{16,128}$/i.test(token)) {
+    return { status: "INVALID" };
+  }
+
+  const profile = await FinancialProfile.findOne({
+    "passportVerification.token": token,
+  })
+    .populate("userId", "fullName email")
+    .lean();
+
+  if (!profile?.passportVerification || !profile?.userId) {
+    return { status: "INVALID" };
+  }
+
+  const { passportId, issuedAt, expiresAt } = profile.passportVerification;
+  const isExpired =
+    !expiresAt || new Date(expiresAt).getTime() <= new Date(now).getTime();
+
+  return {
+    status: isExpired ? "EXPIRED" : "VALID",
+    passportId,
+    issuedAt,
+    expiresAt,
+    user: {
+      fullName: profile.userId.fullName,
+      email: profile.userId.email,
+    },
+  };
+}
 
 const PASSPORT_DISCLAIMER =
   "This Financial Passport is an informational summary generated from records provided by the user. It is not a credit score, loan approval, income guarantee or independent verification of all reported information. Financial institutions must independently assess the information and make their own decisions.";
@@ -279,6 +367,17 @@ export async function buildPassport(user, stream) {
   }
 
   const reconciliation = summarizeReconciliationFromRecords(records);
+  const verification = await issuePassportVerification(user._id);
+  const qrBuffer = await QRCode.toBuffer(verification.verificationUrl, {
+    type: "png",
+    width: 180,
+    margin: 1,
+    errorCorrectionLevel: "M",
+    color: {
+      dark: COLORS.borderDarkBlue,
+      light: COLORS.bg,
+    },
+  });
 
   // One A4 page only. No automatic pagination.
   const pdf = new PDFDocument({
@@ -507,6 +606,41 @@ export async function buildPassport(user, stream) {
     : null;
 
   drawDisclaimer(pdf, left, 606, contentWidth, incompleteNotice);
+
+  // QR verification block (bottom-right, inside inner border, above footer).
+  const qrSize = 64;
+  const qrX = left + contentWidth - qrSize;
+  const qrY = 699;
+  const qrLabelWidth = 150;
+  const qrLabelX = left + contentWidth - qrLabelWidth;
+  const qrLabelY = qrY + qrSize + 4;
+
+  pdf.image(qrBuffer, qrX, qrY, { width: qrSize, height: qrSize });
+
+  pdf
+    .font("Helvetica-Bold")
+    .fontSize(7)
+    .fillColor(COLORS.borderDarkBlue)
+    .text("Verify Passport", qrLabelX, qrLabelY, {
+      width: qrLabelWidth,
+      align: "right",
+      lineBreak: false,
+    });
+
+  pdf
+    .font("Helvetica")
+    .fontSize(6.5)
+    .fillColor(COLORS.textSecondary)
+    .text(
+      `Expires: ${new Date(verification.expiresAt).toLocaleDateString("en-IN")}`,
+      qrLabelX,
+      qrLabelY + 10,
+      {
+        width: qrLabelWidth,
+        align: "right",
+        lineBreak: false,
+      },
+    );
 
   // Footer.
   pdf
