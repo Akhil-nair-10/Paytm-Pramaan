@@ -5,6 +5,7 @@ import asyncHandler from "../utils/asyncHandler.js";
 import { ok } from "../utils/ApiResponse.js";
 import ApiError from "../utils/ApiError.js";
 import { registerSchema, loginSchema } from "../utils/validators.js";
+import { ensureUserPassportIdentity } from "../services/passportService.js";
 
 const createAuthToken = (userId) => {
   return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
@@ -39,6 +40,8 @@ export const register = asyncHandler(async (req, res) => {
     password: hashedPassword,
     platforms: [payload.primaryPlatform],
   });
+
+  await ensureUserPassportIdentity(user._id);
 
   const token = createAuthToken(user._id);
 

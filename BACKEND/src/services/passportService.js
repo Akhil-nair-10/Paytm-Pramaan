@@ -29,35 +29,103 @@ export const getVerificationBaseUrl = () => {
 export const buildVerificationUrl = (token) =>
   `${getVerificationBaseUrl()}/verify-passport/${encodeURIComponent(token)}`;
 
+export async function ensureUserPassportIdentity(userId) {
+  const existing = await FinancialProfile.findOne({ userId })
+    .select("passportVerification")
+    .lean();
+
+  if (existing?.passportVerification?.token) {
+    return {
+      token: existing.passportVerification.token,
+      passportId:
+        existing.passportVerification.passportId ||
+        `PRM-${crypto.randomBytes(4).toString("hex").toUpperCase()}`,
+    };
+  }
+
+  const candidateToken = crypto.randomBytes(24).toString("hex");
+  const candidatePassportId = `PRM-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+
+  try {
+    const initialized = await FinancialProfile.findOneAndUpdate(
+      {
+        userId,
+        $or: [
+          { "passportVerification.token": { $exists: false } },
+          { "passportVerification.token": null },
+          { "passportVerification.token": "" },
+        ],
+      },
+      {
+        $set: {
+          "passportVerification.token": candidateToken,
+          "passportVerification.passportId": candidatePassportId,
+        },
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    )
+      .select("passportVerification")
+      .lean();
+
+    if (initialized?.passportVerification?.token) {
+      return {
+        token: initialized.passportVerification.token,
+        passportId:
+          initialized.passportVerification.passportId || candidatePassportId,
+      };
+    }
+  } catch (error) {
+    // Concurrent upsert/update on the same userId hits E11000; fall through and read winner.
+    if (error?.code !== 11000) {
+      throw error;
+    }
+  }
+
+  const settled = await FinancialProfile.findOne({ userId })
+    .select("passportVerification")
+    .lean();
+
+  if (!settled?.passportVerification?.token) {
+    throw new ApiError(500, "Could not persist passport verification identity");
+  }
+
+  return {
+    token: settled.passportVerification.token,
+    passportId: settled.passportVerification.passportId || candidatePassportId,
+  };
+}
+
 export async function issuePassportVerification(userId, now = new Date()) {
-  const token = crypto.randomBytes(24).toString("hex");
-  const passportId = `PRM-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+  const identity = await ensureUserPassportIdentity(userId);
   const issuedAt = new Date(now);
   const expiresAt = new Date(
     issuedAt.getTime() + getPassportExpiryDays() * 24 * 60 * 60 * 1000,
   );
 
-  await FinancialProfile.findOneAndUpdate(
-    { userId },
+  const updated = await FinancialProfile.findOneAndUpdate(
+    { userId, "passportVerification.token": identity.token },
     {
       $set: {
-        passportVerification: {
-          passportId,
-          token,
-          issuedAt,
-          expiresAt,
-        },
+        "passportVerification.passportId": identity.passportId,
+        "passportVerification.issuedAt": issuedAt,
+        "passportVerification.expiresAt": expiresAt,
       },
     },
-    { upsert: true, new: true },
-  );
+    { new: true },
+  )
+    .select("passportVerification")
+    .lean();
+
+  if (!updated?.passportVerification?.token) {
+    throw new ApiError(500, "Could not update passport verification dates");
+  }
 
   return {
-    passportId,
-    token,
+    passportId: identity.passportId,
+    token: identity.token,
     issuedAt,
     expiresAt,
-    verificationUrl: buildVerificationUrl(token),
+    verificationUrl: buildVerificationUrl(identity.token),
   };
 }
 
